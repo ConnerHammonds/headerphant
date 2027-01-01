@@ -36,7 +36,16 @@ typedef enum {
  * - `size_t elem_s`: Element size in bytes.
  * - `size_t total_s`: Capacity in bytes (`n * elem_s`).
  */
-typedef struct vector_s vector_t;
+typedef struct vector_s {
+  vector_err_e err;
+  size_t n;
+  size_t len;
+  size_t elem_s;
+  size_t total_s;
+
+  unsigned char *pos; //position for next empty space to insert an element
+  unsigned char *backer; //start of the vector in memory
+} vector_t;
 
 /**
  * @brief Replace one element without changing length or capacity.
@@ -45,8 +54,14 @@ typedef struct vector_s vector_t;
  * @param[in] elem Source of elem_s bytes.
  * @post If i >= len, set err to VECTOR_ERR_IVARG without replacing an element.
  */
-static inline void vector_set(vector_t *const vec, const size_t i, const void *const elem);
+static inline void vector_set(vector_t *const vec, const size_t i, const void *const elem) {
+  if (i >= vec->len) {
+    vec->err = VECTOR_ERR_IVARG;
+    return;
+  }
 
+  return;
+}
 /**
  * @brief Borrow an element until resize or destruction.
  * @param[in,out] vec Initialized vector.
@@ -54,7 +69,9 @@ static inline void vector_set(vector_t *const vec, const size_t i, const void *c
  * @return Pointer to elem_s bytes, or NULL if i >= len.
  * @post err is VECTOR_ERR_IVARG if i >= len.
  */
-static inline void *vector_get(vector_t *const vec, const size_t i);
+static inline void *vector_get(vector_t *const vec, const size_t i) {
+  return;
+}
 
 /**
  * @brief Initialize an empty vector in caller-provided storage with total_s = n * elem_s.
@@ -64,7 +81,30 @@ static inline void *vector_get(vector_t *const vec, const size_t i);
  * @post err is VECTOR_ERR_IVARG for zero sizes, VECTOR_ERR_NOSPC for size overflow
  * or VECTOR_ERR_ALLOC on allocation failure.
  */
-static inline void vector_pinit(vector_t *const vec, const size_t elem_s, const size_t n);
+static inline void vector_pinit(vector_t *const vec, const size_t elem_s, const size_t n) {
+  if (n <= 0) {
+    vec->err = VECTOR_ERR_IVARG;
+    return;
+  }
+
+  if ( >= vec->n) {
+    vec->err = VECTOR_ERR_NOSPC;
+    return;
+    }
+
+  vec->elem_s = elem_s;
+  vec->n = n;
+  vec->backer = malloc(vec->n * vec->elem_s);
+
+  if (vec->backer == NULL) {
+    vec->err = VECTOR_ERR_ALLOC;
+    return; 
+  }
+
+  vec->total_s = vec->elem_s * vec->n;
+  vec->err = VECTOR_ERR_OK;
+  return;
+}
 
 /**
  * @brief Allocate and initialize an empty vector.
@@ -72,7 +112,10 @@ static inline void vector_pinit(vector_t *const vec, const size_t elem_s, const 
  * @param[in] n Positive initial capacity, including non-powers of two.
  * @return Vector with status from vector_pinit, or NULL if the vector object cannot be allocated.
  */
-static inline vector_t *vector_init(const size_t elem_s, const size_t n);
+static inline vector_t *vector_init(const size_t elem_s, const size_t n) {
+  
+  return;
+}
 
 /**
  * @brief Free vector storage. Element sources remain caller-owned.
