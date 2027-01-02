@@ -39,7 +39,14 @@ typedef enum {
  * - `size_t n`: Capacity in elements.
  * - `size_t len`: Number of unread elements.
  */
-typedef struct fifo_s fifo_t;
+typedef struct fifo_s {
+  fifo_err_e err;
+  size_t n;
+  size_t len;
+  size_t elem_s; //size of the type that the fifo is storing
+  unsigned char *pStart; // pointer to the start of the structure
+  unsigned char *pNext; // pointer to the next space of memory that hasn't been assigned
+} fifo_t;
 
 /**
  * @brief Initialize an empty queue in caller-provided storage.
@@ -49,7 +56,20 @@ typedef struct fifo_s fifo_t;
  * @post err is FIFO_ERR_IVARG for zero sizes or size overflow.
  * @post err is FIFO_ERR_ALLOC on allocation failure.
  */
-static inline void fifo_pinit(fifo_t *const fifo, const size_t elem_s, const size_t n);
+static inline void fifo_pinit(fifo_t *const fifo, const size_t elem_s, const size_t n) {
+  fifo->elem_s = elem_s;
+  fifo->n = n;
+  
+  fifo->pStart = malloc(elem_s * n);
+  if (fifo->pStart == NULL) {
+    fifo->err = FIFO_ERR_ALLOC;
+    return;
+  }
+
+  fifo->len = 0;
+  fifo->pNext = fifo->pStart;
+  fifo->err = FIFO_ERR_OK;
+}
 
 /**
  * @brief Allocate and initialize an empty queue.
@@ -57,7 +77,16 @@ static inline void fifo_pinit(fifo_t *const fifo, const size_t elem_s, const siz
  * @param[in] n Positive initial capacity.
  * @return Queue with status from fifo_pinit, or NULL if the queue object cannot be allocated.
  */
-static inline fifo_t *fifo_init(const size_t elem_s, const size_t n);
+static inline fifo_t *fifo_init(const size_t elem_s, const size_t n) {
+  fifo_t *fifo = malloc(elem_s * n);
+
+  fifo_pinit(fifo, elem_s, n);
+  if (fifo->err != FIFO_ERR_OK) {
+    return NULL;
+  }
+
+return fifo;
+}
 
 /**
  * @brief Free queue storage. Stored pointers remain caller-owned.

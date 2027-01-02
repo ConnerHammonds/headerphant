@@ -44,7 +44,7 @@ typedef struct vector_s {
   size_t total_s;
 
   unsigned char *pos; //position for next empty space to insert an element
-  unsigned char *backer; //start of the vector in memory
+  unsigned char *start; //start of the vector in memory
 } vector_t;
 
 /**
@@ -55,13 +55,15 @@ typedef struct vector_s {
  * @post If i >= len, set err to VECTOR_ERR_IVARG without replacing an element.
  */
 static inline void vector_set(vector_t *const vec, const size_t i, const void *const elem) {
-  if (i >= vec->len) {
+  if (i >= vec->len-1) {
     vec->err = VECTOR_ERR_IVARG;
     return;
   }
 
+
   return;
 }
+
 /**
  * @brief Borrow an element until resize or destruction.
  * @param[in,out] vec Initialized vector.
@@ -90,13 +92,13 @@ static inline void vector_pinit(vector_t *const vec, const size_t elem_s, const 
   if ( >= vec->n) {
     vec->err = VECTOR_ERR_NOSPC;
     return;
-    }
+  }
 
   vec->elem_s = elem_s;
   vec->n = n;
-  vec->backer = malloc(vec->n * vec->elem_s);
+  vec->start = malloc(vec->n * vec->elem_s);
 
-  if (vec->backer == NULL) {
+  if (vec->start == NULL) {
     vec->err = VECTOR_ERR_ALLOC;
     return; 
   }

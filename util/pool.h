@@ -40,7 +40,16 @@ typedef enum {
  * @req
  * - `pool_err_e err`: Status of the last call, including `POOL_ERR_OK`.
  */
-typedef struct pool_s pool_t;
+typedef struct pool_s {
+  pool_err_r err;
+  size_t n; // num of chunks
+  size_t chunk; //size of chunks
+  size_t total_size; //total_size = n * chunk
+
+  unsigned char *start; //start of memory pool
+  unsigned char *next; // next memory allocation
+  unsigned char *prev; // allocation to be freed if called
+} pool_t;
 
 /**
  * @brief Initialize a pool in caller-provided storage.
@@ -50,7 +59,21 @@ typedef struct pool_s pool_t;
  * @post Reject zero sizes or overflow of n slots or n slot pointers with POOL_ERR_IVARG.
  * @post On allocation failure, release partial storage and set err to POOL_ERR_ALLOC.
  */
-static inline void pool_pinit(pool_t *const pool, const size_t n, const size_t chunk);
+static inline void pool_pinit(pool_t *const pool, const size_t n, const size_t chunk) {
+  pool->n = n;
+  pool->chunk = chunk;
+  pool->total_size = pool->n * pool->chunk;
+
+  pool->start = malloc(sizeof(unsigned char) * pool->total_size);
+  if (pool->start == NULL) {
+    pool->err = POOL_ERR_ALLOC;
+    return; 
+  }
+
+  pool->prev = pool->start;
+  pool->next = pool->start;
+  pool->err = POOL_ERR_OK;
+}
 
 /**
  * @brief Allocate and initialize a pool with all slots available.
@@ -58,14 +81,34 @@ static inline void pool_pinit(pool_t *const pool, const size_t n, const size_t c
  * @param[in] chunk Positive slot size in bytes.
  * @return Pool with status from pool_pinit, or NULL if the object cannot be allocated.
  */
-static inline pool_t *pool_init(const size_t n, const size_t chunk);
+static inline pool_t *pool_init(const size_t n, const size_t chunk) { 
+  if (n <= 0 || chunk <= 0) {
+    return NULL;
+  }
+
+  pool_t pool;
+  pool_pinit(*pool, n, chunk);
+
+  return pool;
+}
 
 /**
  * @brief Release all pool storage, including slots still in use.
  * @param[in,out] pool Initialized pool or NULL.
  * @param[in] free_self Free the pool object if true or reset it if false.
  */
-static inline void pool_destroy(pool_t *const pool, const bool free_self);
+static inline void pool_destroy(pool_t *const pool, const bool free_self) {
+  if (pool == NULL) {
+    return;
+  }
+
+  free(pool->start);
+  *pool = (pool_t){0};
+
+  if (free_self) {
+    free(pool);
+  }
+}
 
 /**
  * @brief Reserve one distinct writable slot without moving other slots.
