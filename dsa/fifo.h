@@ -93,14 +93,33 @@ return fifo;
  * @param[in,out] fifo Initialized queue or NULL.
  * @param[in] free_self Free the queue object if true or reset it if false.
  */
-static inline void fifo_destroy(fifo_t *const fifo, const bool free_self);
+static inline void fifo_destroy(fifo_t *const fifo, const bool free_self) {
+  if (fifo == NULL) {
+    return;
+  }
+ 
+  if (free_self) {
+    free(fifo->pStart);
+  }
+  else {
+    *fifo = (fifo_t){0}; // sets values to 0 and pointers to NULL
+  }
+}
 
 /**
  * @brief Double capacity while preserving len and FIFO order across wraparound.
  * @param[in,out] fifo Initialized queue.
  * @post On size overflow or allocation failure, set FIFO_ERR_ALLOC and keep the original queue usable.
  */
-static inline void fifo_realloc(fifo_t *const fifo);
+static inline void fifo_realloc(fifo_t *const fifo) {
+  fifo->pStart = malloc(fifo->elem_s * (fifo->n * 2));
+  if (fifo->pStart == NULL) {
+    fifo->err = FIFO_ERR_ALLOC;
+    return;
+  }
+  fifo->n = fifo->n * 2;
+  fifo->err = FIFO_ERR_OK;
+}
 
 /**
  * @brief Append a copy and increment len. Reuse freed slots or grow when full.
@@ -113,7 +132,9 @@ static inline void fifo_realloc(fifo_t *const fifo);
  * due to the wrap-around behaviour. You gotta consider both of these when
  * reallocating :)
  */
-static inline void fifo_push(fifo_t *const fifo, const void *const elem);
+static inline void fifo_push(fifo_t *const fifo, const void *const elem) {
+  return;
+}
 
 /**
  * @brief Copy out the oldest element and decrement len.
@@ -122,4 +143,6 @@ static inline void fifo_push(fifo_t *const fifo, const void *const elem);
  * @post If empty, set err to FIFO_ERR_EMPTY and leave the destination untouched.
  * @post Popping the last element retains capacity for subsequent pushes.
  */
-static inline void fifo_pop(fifo_t *const fifo, void *const container);
+static inline void fifo_pop(fifo_t *const fifo, void *const container) {
+  return;
+}
